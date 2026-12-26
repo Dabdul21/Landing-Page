@@ -8,7 +8,7 @@ h1{position:relative;margin:0;font-size:clamp(64px,11.5vw,190px);line-height:.98
 .b{position:relative;z-index:1;max-width:430px;pointer-events:none}.b>*{pointer-events:auto}.b p{font-size:22px;line-height:1.3;margin:0 0 22px}
 label{display:block;font-weight:700}input{width:100%;accent-color:#140a06;height:30px}a{color:inherit;text-underline-offset:4px}:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .p{background:#140a06;color:#fff;padding:90px 4vw 110px}.p article{display:grid;grid-template-columns:1.1fr 1fr;gap:20px 60px;padding:34px 0;border-bottom:1px solid #fff4}.p h2{margin:0;font-size:clamp(38px,6vw,92px);line-height:.88;font-weight:900;font-stretch:75%;letter-spacing:-.02em}.p p{margin:0 0 12px;max-width:52ch}
-@media(max-width:760px){canvas{width:125vw;right:-45vw;top:46%}.p article{grid-template-columns:1fr}}
+@media(max-width:760px){canvas{width:min(125vw,100svh - 130px);right:auto;left:20vw;top:auto;bottom:100px;translate:none}.p article{grid-template-columns:1fr}}
 </style></head><body>
 <section class="h"><h1>Dayan<br>Abdulla</h1><canvas id="c" role="img" aria-label="Globe divided into mesh cells. Drag to turn it."></canvas>
 <div class="b"><p>Go on, spin it.</p><label for="z">Split the globe into <span id="o">192</span> cells</label><input id="z" type="range" min="0" max="3" value="2"></div></section>
@@ -26,4 +26,4 @@ function loop(){if(!drag&&!still)a+=v;draw();requestAnimationFrame(loop)}
 c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>drag=null;c.onpointerleave=()=>mx=-1;
 c.onpointermove=e=>{const r=c.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;if(drag){a+=(e.clientX-drag[0])*.005;b=Math.max(-1.3,Math.min(1.3,b+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}};
 z.oninput=()=>document.getElementById('o').textContent=MESH[z.value].f.length;loop();
-</script></body></html>
+</script><script src="switch.js"></script></body></html>

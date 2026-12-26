@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scarfie</title><link rel="stylesheet" href="p.css"><script>location.search==='?mini'?document.documentElement.classList.add('mini'):self!==top&&document.documentElement.classList.add('in')</script><link rel="icon" href="data:,"><style>#play{background:#b9a68f}#room{object-fit:cover;pointer-events:none}.mini #room{display:none}/* Room color until the scene is drawn. */#play{background:#9d8b75}
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scarfie</title><link rel="stylesheet" href="p.css?v=2"><script>location.search==='?mini'?document.documentElement.classList.add('mini'):self!==top&&document.documentElement.classList.add('in')</script><link rel="icon" href="data:,"><style>#play{background:#b9a68f}#room{object-fit:cover;pointer-events:none}.mini #room{display:none}/* Room color until the scene is drawn. */#play{background:#9d8b75}
 .mini #play{background:#bfe8c8!important}
 </style></head><body>
 <div id="play"><canvas id="room" width="720" height="600" aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="A mannequin wearing a hijab. Drag to turn it."></canvas></div>
@@ -163,7 +163,9 @@ if(cloth>.5){k=C;if(pat>3.5)k=mix(border(k,H0,px*.8),k,clamp((A.z-1.)/.45,0.,1.)
 if(cloth+linen>.5){
  // crinkle and weave, added as a small bump; both fade out before they get finer than a pixel
  vec3 dx=dFdx(Q),dy=dFdy(Q);float H=crink*cloth*(.012*n3(O*vec3(6.,4.,6.))+.005*n3(O*17.));vec2 t=uv*vec2(95.,95.);float f=1.-smoothstep(.0035,.0075,px);
- float hx=dFdx(H),hy=dFdy(H);if(cloth>.5){vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gr);}
+ float hx=dFdx(H),hy=dFdy(H);if(cloth>.5){vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);
+ // On bits of cloth seen almost edge on, the slope across a pixel jumps and the crinkle tipped the surface too far, which drew thin dark lines. The tilt is capped just above what real crinkle needs.
+ n=normalize(n-gr*min(1./max(abs(det),1e-20),.25/max(length(gr),1e-20)));}
  k*=1.+f*.07*sin(t.x*6.283)*sin(t.y*6.283);k*=.98+.05*vn(uv*vec2(110.,40.))*vn(uv*vec2(38.,110.)+5.)+.03*(vn(uv*6.)-.5);}
 if(bead>.5)k=vec3(.93,.89,.82);
 k=pow(k,vec3(2.2));

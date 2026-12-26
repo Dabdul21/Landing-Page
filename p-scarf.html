@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scarfie</title><link rel="stylesheet" href="p.css"><script>location.search==='?mini'?document.documentElement.classList.add('mini'):self!==top&&document.documentElement.classList.add('in')</script></head><body>
+<div id="play"><canvas id="c" role="img" aria-label="A mannequin wearing a hijab. Drag to turn it."></canvas></div>
+<div id="side">
+<section class="intro"><h1>Try on a scarf.<br>No scarf needed.</h1><p>Scarfie is an iPhone app that uses augmented reality to put a 3D hijab on you through the camera. This one is on a mannequin instead.</p><p class="mock">The demo is a mock-up visual of the project.</p></section>
+<section><h2>Try it</h2><h3>Style</h3><div class="row" id="sty"></div><h3>Fabric</h3><div class="row" id="pat"></div><p>Drag to turn the head.</p></section>
+<section class="mine"><h2>My part</h2><p>I built this one on my own in Swift, with ARKit and RealityKit. ARKit tracks the face and gives me an anchor to attach the 3D hijab to. I also trained a Core ML model to detect headscarves. The camera sends frames nonstop, so I scale each one down to 224 by 224 pixels, classify it on a background thread, and skip new frames until that one is done.</p>
+<a class="out" href="https://github.com/Dabdul21/ScarfieRealityKit" target="_blank" rel="noopener">See the code on GitHub</a></section>
+</div>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),gl=c.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true}),still=matchMedia('(prefers-reduced-motion:reduce)').matches,mini=location.search==='?mini';
+// Fabrics: main color, second color, pattern (0 plain, 1 dots)
+const F=[['Rose',[.80,.47,.50],[1,1,1],0],['Black',[.13,.14,.20],[1,1,1],0],['Cream',[.93,.87,.76],[1,1,1],0],['Dots',[.17,.30,.62],[1,.93,.60],1]];let fab=0;
+// Every shape is a smooth grid worked out from a formula, so nothing can tear or tangle.
+const curve=k=>y=>{let i=0;while(i<k.length-2&&y<k[i+1][0])i++;const a=k[Math.max(0,i-1)],b=k[i],d=k[i+1],e=k[Math.min(k.length-1,i+2)],t=Math.max(0,Math.min(1,(y-b[0])/(d[0]-b[0]))),m=d[0]-b[0],p=a===b?(d[1]-b[1])/m:(d[1]-a[1])/(d[0]-a[0]),q=e===d?(d[1]-b[1])/m:(e[1]-b[1])/(e[0]-b[0]);return(2*t**3-3*t*t+1)*b[1]+(t**3-2*t*t+t)*m*p+(3*t*t-2*t**3)*d[1]+(t**3-t*t)*m*q};
+const RX=curve([[1.1,.02],[1.04,.33],[.86,.58],[.5,.79],[0,.87],[-.5,.85],[-.9,.84],[-1.2,.94],[-1.5,1.22],[-1.9,1.62],[-2.45,1.86],[-3.5,1.98]]),RF=curve([[1.1,.02],[1.04,.34],[.86,.6],[.5,.83],[0,.95],[-.5,.84],[-.8,.70],[-1.0,.64],[-1.2,.70],[-1.55,.92],[-1.95,1.08],[-2.45,1.17],[-3.5,1.24]]),RB=curve([[1.1,.02],[1.04,.38],[.86,.68],[.5,.94],[0,1.06],[-.5,1.02],[-1,.94],[-1.3,.95],[-1.7,1.02],[-2.45,1.12],[-3.5,1.18]]);
+let FC=-.1,FW=.54,FH=.76,soft=1;const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+// Pleats follow the edge of the face, then turn into soft folds over the shoulders.
+const fold=(u,y)=>{const low=sm(-.8,-2,y),k=Math.cos(u),x=RX(y)*Math.sin(u),e=Math.hypot(x/FW,(y-FC)/FH),near=k>-.3?Math.exp(-(((e-1.35)/.5)**2))*sm(-.3,.5,k)*(1-low):0,side=.35+.65*k*k;return near*.02*soft*Math.sin(e*15+2*x)+low*side*soft*(.034*Math.sin(8*u+1.6*y)+.02*Math.sin(15*u-1.2*y+1))+.012*(1-low)*Math.sin(5*u+3*y)*(1-.7*sm(-.3,.3,k))*sm(1.05,.6,y)};
+const wrap=(u,y)=>{const f=1+fold(u,y),s=Math.sin(u),k=Math.cos(u);return[RX(y)*s*f,y,(k>0?RF(y):RB(y))*k*f]};
+const front=(x,y)=>{const Y=Math.max(y,-3.5),r=RX(Y);return RF(Y)*Math.sqrt(Math.max(.02,1-(x/r)**2))};
+let V=[],I=[];
+function grid(n,m,kind,fn){const b=V.length/10,e=1e-3;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const u=i/n,v=j/m,p=fn(u,v),a=fn(u+e,v),z=fn(u-e,v),q=fn(u,Math.min(1,v+e)),w=fn(u,Math.max(0,v-e)),A=a.map((k,h)=>k-z[h]),B=q.map((k,h)=>k-w[h]);let N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];const l=Math.hypot(...N)||1;N=N.map(k=>k/l);V.push(...p,...N,u,v,kind,0)}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const k=b+j*(n+1)+i;I.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)}}
+const T=Math.PI*2;
+const BX=curve([[-.7,.36],[-1.2,.38],[-1.45,.75],[-1.75,1.2],[-2.1,1.58],[-2.6,1.74],[-4.2,1.6]]),BZ=curve([[-.7,.36],[-1.2,.38],[-1.45,.46],[-1.75,.6],[-2.1,.74],[-2.6,.84],[-4.2,.8]]);
+const mannequin=()=>{grid(64,48,0,(u,v)=>{const a=u*T,t=v*Math.PI,y=Math.cos(t),r=Math.sin(t),j=y<0?1-.24*(-y)**1.6:1,s=Math.sin(a),k=Math.cos(a),x=.77*r*s*j,fr=k>0?1:0,n=fr*.13*Math.exp(-((x/.1)**2)-(((y+.14)/.2)**2))+fr*.03*Math.exp(-((x/.2)**2)-(((y+.52)/.1)**2)),br=-fr*.035*Math.exp(-(((Math.abs(x)-.26)/.16)**2)-(((y-.06)/.12)**2));return[x,y*.98,(k>0?.86*(1-.1*Math.max(0,-y)):.92)*r*k+n+br]});
+grid(56,34,0,(u,v)=>{const y=-.7-3.5*v,a=u*T;return[BX(y)*Math.sin(a),y,BZ(y)*Math.cos(a)]});};
+const cover=end=>{grid(200,150,1,(u,v)=>{const a=u*T,t=v<.3?1.1-.6*(v/.3)**2:.5-(.5-end)*(v-.3)/.7;return wrap(a,t)});
+grid(110,14,2,(u,v)=>{const a=u*T,b=v*T,at=q=>{const x=FW*Math.sin(q),y=FC+FH*Math.cos(q),r=RX(y);return[x,y,RF(y)*Math.sqrt(Math.max(0,1-(x/r)**2))]},p=at(a),R=.03+.006*Math.sin(3*a+1),nx=Math.sin(a),ny=Math.cos(a);return[p[0]+R*Math.cos(b)*nx,p[1]+R*Math.cos(b)*ny,p[2]+R*Math.sin(b)*.9]});};
+// One loose end across the front
+const across=()=>grid(80,110,3,(u,v)=>{const s=u-.5,q=1-v,cx=q*q*.5+2*q*v*.42+v*v*-.5,cy=q*q*-.78+2*q*v*-1.3+v*v*-3.6,w=.55+.75*sm(0,.7,v),x=cx+s*w,y=cy+s*.62*q,z=front(x,y)*(1+fold(Math.asin(Math.max(-1,Math.min(1,x/RX(Math.max(y,-3.5))))),y));return[x,y,z-.1+.19*sm(0,.16,v)+(.012+.03*sm(0,.5,v))*Math.sin(s*20+v*2)-.13*sm(.36,.5,Math.abs(s))*(1-.45*v)]});
+// A long end hanging straight down on one side
+const hang=(d,len)=>grid(56,90,3,(u,v)=>{const s=u-.5,q=1-v,x=d*(q*q*.46+2*q*v*.26+v*v*.5)+s*(.3+.42*sm(0,.6,v)),y=-.98-(len-.98)*v+.05*Math.cos(s*8)*v,z=front(x,y)*(1+fold(Math.asin(Math.max(-1,Math.min(1,x/RX(Math.max(y,-3.5))))),y));return[x,y,z-.1+.2*sm(0,.12,v)+(.014+.022*v)*Math.sin(s*24+v)-.12*sm(.34,.5,Math.abs(s))*(1-.4*v)]});
+// The same cloth looped once around the neck
+const loop=()=>grid(150,30,4,(u,v)=>{const a=u*T,b=v*T,k=Math.cos(a),y0=-1.02-.16*k,R=.17+.035*k,w=1+.10*Math.sin(b*5+a*3)+.05*Math.sin(b*9-a*4),y=y0+R*1.15*w*Math.sin(b),x0=RX(y0)*.95,z0=(k>0?RF(y0):RB(y0))*.97;return[(x0+R*w*Math.cos(b))*Math.sin(a),y,(z0+R*w*Math.cos(b))*k]});
+// Wrapped up high, with a knot in front
+const turban=()=>{grid(170,110,4,(u,v)=>{const a=u*T,k=Math.cos(a),edge=-.42+.86*sm(-.75,.85,k),ph=v*Math.acos(edge),y=Math.cos(ph),q=Math.sin(ph),j=y<0?1-.24*(-y)**1.6:1,tuck=1-sm(.9,1,v),puff=1.045+(.17*Math.sin(Math.min(1,v*1.05)*Math.PI)**.8+.05)*tuck,f=1+tuck*.024*Math.sin(v*30+4.5*Math.cos(a)+1.2*Math.sin(a*2));return[.77*q*j*Math.sin(a)*puff*f,y*(1+.17*tuck)*f+.02,(k>0?.86:.98)*q*k*puff*f-.05*tuck]});
+grid(60,40,4,(u,v)=>{const a=u*T,t=v*Math.PI,q=Math.sin(t),f=1+.09*Math.sin(a*6+t*2);return[.21*q*Math.sin(a)*f,.80+.25*Math.cos(t),.93+.20*q*Math.cos(a)*f-.12*Math.cos(t)]})};
+const STYLES=[['Classic',()=>{FC=-.1;FW=.54;FH=.76;soft=1;cover(-3.5);across()}],['Long ends',()=>{FC=-.08;FW=.56;FH=.77;soft=1.1;cover(-3.5);loop();hang(1,3.6);hang(-1,2.9)}],['Snug',()=>{FC=-.09;FW=.5;FH=.7;soft=.45;cover(-2.2)}],['Turban',()=>{FC=0;FW=FH=0;turban()}]];let sty=0;
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o},P=gl.createProgram();
+gl.attachShader(P,sh(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec4 a;uniform float yaw,sway,asp,zoom;varying vec3 N,O;varying vec4 A;void main(){vec3 q=p;float w=a.z>3.5?0.:a.z>2.5?a.y*a.y:a.z>.5&&a.z<1.5?.12*smoothstep(-1.2,-3.,p.y):0.;q.x+=sway*w*.55;q.z+=abs(sway)*w*.1;O=p;A=a;float c=cos(yaw),s=sin(yaw);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);q=R*q;N=R*n;q.y+=.78;float d=9.-q.z;gl_Position=vec4(q.x*zoom/asp,q.y*zoom,(q.z*-.1)*d*.5,d);}`));
+gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec3 N,O;varying vec4 A;uniform vec3 C,D,op;uniform float pat;void main(){vec3 n=normalize(N);if(n.z<0.)n=-n;bool inside=gl_FrontFacing&&A.z>.5&&A.z<1.5;float cloth=step(.5,A.z);if(A.z>.5&&A.z<1.5&&O.z>0.&&pow(O.x/op.x,2.)+pow((O.y-op.z)/op.y,2.)<1.)discard;
+vec3 L=normalize(vec3(-.5,.65,.75));float d=dot(n,L)*.5+.5,e=pow(1.-abs(n.z),3.);vec3 k=vec3(.55,.68,.87);if(cloth>.5){k=C;if(A.z>1.5&&A.z<2.5)k=C*1.04;else{vec2 g=A.z>3.5?vec2(A.x*40.,A.y*13.):A.z>2.5?vec2(A.x*7.,A.y*16.):vec2(A.x*44.,O.y*7.);if(pat>.5&&pat<1.5){g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;k=mix(k,D,1.-smoothstep(.15,.2,length(f)));}}}
+float l=.50+.56*d*d;vec3 r=k*l+cloth*e*.10;if(cloth<.5){float ed=pow(O.x/max(op.x,.01),2.)+pow((O.y-op.z)/max(op.y,.01),2.);r*=1.-.28*step(.1,op.x)*smoothstep(.62,1.05,ed)*step(-1.2,O.y)*step(0.,O.z);r*=1.-.16*step(.1,op.x)*smoothstep(-.55,-.95,O.y);}if(inside)r*=.5;gl_FragColor=vec4(r,1.);}`));
+gl.linkProgram(P);gl.useProgram(P);const U=n=>gl.getUniformLocation(P,n);
+// The first style is built and drawn right away. The others are built after it is on screen, one at a time.
+const M=[],build=k=>M[k]||(M[k]=(([,make])=>{V=[];I=[];mannequin();make();if(V.length/10>65535)throw Error('too many points');const v=gl.createBuffer(),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);return{v,b,n:I.length,op:[FW,FH,FC]}})(STYLES[k]));
+const use=()=>{build(sty);gl.bindBuffer(gl.ARRAY_BUFFER,M[sty].v);[['p',3,0],['n',3,12],['a',4,24]].forEach(([n,k,o])=>{const l=gl.getAttribLocation(P,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,M[sty].b)};use();
+STYLES.forEach((f,k)=>{const b=document.createElement('button');b.textContent=f[0];b.setAttribute('aria-pressed',k===0);b.onclick=()=>{sty=k;use();[...$('sty').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===k))};$('sty').append(b)});
+gl.enable(gl.DEPTH_TEST);
+F.forEach((f,k)=>{const b=document.createElement('button');b.textContent=f[0];b.setAttribute('aria-pressed',k===0);b.onclick=()=>{fab=k;[...$('pat').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===k))};$('pat').append(b)});
+let yaw=-.42,last=-.42,vy=0,sway=0,vs=0,drag=null,idle=0;
+function frame(t){requestAnimationFrame(frame);const D=Math.min(devicePixelRatio||1,2),w=c.clientWidth*D|0,h=c.clientHeight*D|0;if(!w)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}gl.viewport(0,0,w,h);
+ if(drag===null){vy*=.94;yaw+=vy;if(++idle>90&&!still&&!mini){const go=Math.sin(t/2600)*.55;yaw+=(go-Math.atan2(Math.sin(yaw),Math.cos(yaw)))*.012}}
+ vs+=-sway*.045-Math.max(-.12,Math.min(.12,yaw-last))*1.6-vs*.09;last=yaw;sway=Math.max(-1,Math.min(1,sway+vs*.35));
+ const f=F[fab],asp=w/h;gl.uniform1f(U('yaw'),yaw);gl.uniform1f(U('sway'),sway);gl.uniform1f(U('asp'),asp);gl.uniform1f(U('zoom'),Math.min(4.15,4.6*asp));gl.uniform3fv(U('C'),f[1]);gl.uniform3fv(U('D'),f[2]);gl.uniform1f(U('pat'),f[3]);gl.uniform3fv(U('op'),M[sty].op);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,M[sty].n,gl.UNSIGNED_SHORT,0)}
+c.onpointerdown=e=>{drag=e.clientX;vy=0;idle=0;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag===null)return;vy=(e.clientX-drag)*.009;yaw+=vy;drag=e.clientX};c.onpointerup=c.onpointercancel=()=>{drag=null;idle=0};
+requestAnimationFrame(frame);
+const rest=k=>{if(k>=STYLES.length)return;build(k);use();setTimeout(()=>rest(k+1),120)};setTimeout(()=>rest(1),400);
+</script></body></html>

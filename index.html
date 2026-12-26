@@ -22,7 +22,7 @@ h1{position:relative;z-index:2;margin:0;padding:64px 36px 0;font-size:14.900vw;f
 body.pick{background:var(--ink)}body.pick .duck,body.pick #name{display:none}body.pick #tok,body.pick #skip{color:#fff}body.pick #cx i{border-color:#fff}body.pick #cx b{background:#fff}
 .b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#yes{background:var(--ink);color:#fff}#no{transition:transform .22s}#no:disabled{background:#eef0f4;color:#6a7389;cursor:not-allowed}
 #stage{position:fixed;left:-4vw;top:47vh;z-index:1;white-space:pre;background:var(--hi);font:700 24px/1 "Sometype Mono",monospace;padding:13px 0;transform:rotate(-3deg)}#end{--sky:#a9e2b4}.x{position:fixed;z-index:12;width:min(380px,84vw);background:#fff;border-radius:16px;padding:18px 22px 20px;box-shadow:0 14px 50px #0b1a4a47}.x b{display:block;font-size:27px;line-height:1.1;letter-spacing:-.025em;font-weight:800}
-body.tilt{animation:tilt 3.200s ease-in forwards}@keyframes tilt{20%{transform:rotate(-1.200deg)}45%{transform:rotate(2deg)}70%{transform:rotate(-3.500deg) scale(1.02)}100%{transform:rotate(7deg) translateY(12vh)}}
+body.tilt{animation:tilt 4.200s ease-in forwards}@keyframes tilt{20%{transform:rotate(-1.200deg)}45%{transform:rotate(2deg)}70%{transform:rotate(-3.500deg) scale(1.02)}100%{transform:rotate(7deg) translateY(12vh)}}
 #down{position:fixed;inset:0;z-index:50;background:#fff;color:#000;font:18px/1.5 "Times New Roman",Times,serif;text-align:center;padding:20px}#down b{display:block;font-size:34px;padding-bottom:14px;border-bottom:1px solid #999;margin-bottom:12px}
 #down .hit{display:inline-block;margin-top:26px;background:var(--hi);padding:6px 20px 10px;font-size:clamp(34px,6vw,76px);line-height:1.1;font-weight:700}
 @keyframes slam{from{transform:scale(2.2);opacity:0}}
@@ -127,6 +127,8 @@ body.idle:not(:has(#end:not([hidden]))) .duck i{background:#0b1a4a}
 #ask{bottom:10px;padding:14px 18px 16px;line-height:1.3}#ask h2{font-size:24px}#time,.b{margin-top:10px}.b button{padding:13px 8px}#ask.ai{padding:10px 14px 12px}#ask.ai #lead{margin-bottom:2px}#using{left:auto;right:10px;top:6px;padding:7px 10px;font-size:14px}
 body.pick #ask{left:auto;right:16px;top:60px;bottom:16px;width:236px;transform:none;display:flex;flex-direction:column}body.pick #ask .b{margin-top:auto}body.pick #ask.away{transform:none}#ask.away{transition:none}}
 @media(min-width:761px) and (max-height:500px) and (orientation:landscape){#round.first{padding-left:36px}}
+/* The token counter belongs to the past designs only. */
+body:not(.pick) #tok{display:none}
 </style></head><body class="idle">
 <div id="tok"><span id="tk"></span><span id="cx">context <i><b></b></i> <em></em></span></div><button id="home" aria-label="Dayan, first screen">Dayan</button><button id="back">Back</button><button id="skip">Skip to the end</button><h1 id="name" aria-label="Dayan Abdulla"></h1><p id="role">Software Engineer, Quality Assurance</p>
 <section id="ask" class="away" role="dialog" aria-labelledby="want"><div id="using">Claude is using your screen</div><div id="lead"></div><h2 id="want"></h2><p id="why"></p><div id="res"></div><div id="time"></div><div class="b"><button id="no"></button><button id="yes"></button></div></section>
@@ -175,9 +177,9 @@ let span=9000;
 // The countdown starts once the whole message is on screen, so there is time to read it.
 function arm(q){if(still||busy||over||st.grab||Q[i]!==q)return;deadline=performance.now()+span}
 function pop(){if(over)return;const q=Q[i];st.dodge=0;say("Dayan's agent wants to",q.t+'.',q.w);$('ask').classList.toggle('ai',!i);if(!i)aiIntro(q);
- $('yes').textContent=q.yes||'Allow';$('yes').hidden=false;setNo();$('no').hidden=false;$('yes').style.gridColumn='';$('time').style.visibility=still?'hidden':'';$('ask').classList.remove('away');busy=false;left=1;span=[8000,7000,7000][i];deadline=0;$('time').style.transform='';if(i)after(()=>arm(q),400);$('yes').focus({preventScroll:true});}
+ $('yes').textContent=q.yes||'Allow';$('yes').hidden=false;setNo();$('no').hidden=false;$('yes').style.gridColumn='';$('time').style.visibility=still?'hidden':'';$('ask').classList.remove('away');busy=false;left=1;span=[9000,8000,8000][i];deadline=0;$('time').style.transform='';if(i)after(()=>arm(q),400);$('yes').focus({preventScroll:true});}
 function answer(v){if(busy||over)return;if(!v&&st.pick<0&&!st.next){if(performance.now()-(st.dt||0)>400){hop();grab()}return}$('ask').classList.remove('ai','think','typing');$('want').removeAttribute('aria-label');if(st.next)return st.next();if(st.pick>=0)return judgePick(v);const q=Q[i];busy=true;B.classList.remove('grab');st.grab=0;deadline=0;$('no').style.transform='';
- if(q.id==='auto'){$('no').hidden=$('yes').hidden=true;$('time').style.visibility='hidden';st.on.auto=1;say('',"Okay. It won't ask again.");return after(boom,3500)}
+ if(q.id==='auto'){$('no').hidden=$('yes').hidden=true;$('time').style.visibility='hidden';st.on.auto=1;say('',"Okay. It won't ask again.");return after(boom,4500)}
  st.on[q.id]=1;ON[q.id]();$('ask').classList.add('away');i++;after(pop,1500)}
 const MORE=['apologize.','roll back.','roll back the rollback.','say it is fixed.','spawn an agent to watch the agents.','ask what prod is.','blame the last prompt.','try the exact same thing again.','write the postmortem.'];
 // Everything at once, then the site goes down, then the report.
@@ -187,8 +189,8 @@ function boom(){if(over||st.broken)return;st.broken=1;busy=true;deadline=0;$('as
  after(()=>ON.friends(),250);after(()=>{if(!$('stage'))ON.stage()},550);
  for(let k=0;k<4;k++)after(()=>duck(),k*180);
  MORE.forEach((m,k)=>after(()=>{const e=document.createElement('div');e.className='x';e.append('Always allowed:');const b=document.createElement('b');b.textContent=m;e.append(b);const w=Math.min(380,innerWidth*.84);e.style.left=rnd(8,innerWidth-w-8)+'px';e.style.top=rnd(50,innerHeight-160)+'px';e.style.rotate=rnd(-7,7)+'deg';B.append(e)},800+k*210));
- B.classList.add('tilt');after(down,3300)}
-function down(){over=true;B.classList.remove('took','grab','press');timers.forEach(clearInterval);timers=[];const d=document.createElement('div');d.id='down';d.setAttribute('role','alert');d.innerHTML='<b>503 Service Unavailable</b>The agent is aware of the issue.<br><span></span>';B.classList.remove('tilt');B.append(d);after(()=>{d.lastChild.className='hit';d.lastChild.textContent='The agent is the issue.'},3500);after(end,6000)}
+ B.classList.add('tilt');after(down,4300)}
+function down(){over=true;B.classList.remove('took','grab','press');timers.forEach(clearInterval);timers=[];const d=document.createElement('div');d.id='down';d.setAttribute('role','alert');d.innerHTML='<b>503 Service Unavailable</b>The agent is aware of the issue.<br><span></span>';B.classList.remove('tilt');B.append(d);after(()=>{d.lastChild.className='hit';d.lastChild.textContent='The agent is the issue.'},4500);after(end,8000)}
 // Each project: page, name, short line, scene color, and the color of Back where it sits over the scene.
 const PJ=[['p-earth.html','Climate Data MCP Server','Open source, built in Python','#04050a','#fff'],['p-scarf.html','Scarfie, a hijab try-on','Augmented reality iPhone app','#9d8b75','#04050a'],['p-drop.html','Design and Drop','Augmented reality iPad app','#d9c2a3'],['p-mood.html','Moodish, a watch app','Built with SwiftUI and HealthKit','#bd8c58'],['p-pi.html','Raspberry Pi AI Assistant','Voice assistant in a 3D printed housing','#e6d3b5']];
 // Icons are small pictures so they show up right away. The AI Assistant's bars move, so that one is drawn here.

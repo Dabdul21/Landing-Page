@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>3 Globe</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,400..900&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f04e23;color:#140a06;font:500 19px/1.45 "Anybody",sans-serif;overflow-x:hidden}
+.h{position:relative;min-height:100svh;padding:28px 4vw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+canvas{position:absolute;right:-12vw;top:50%;translate:0 -50%;width:min(78vw,118vh);aspect-ratio:1;touch-action:pan-y;cursor:grab}
+h1{position:relative;margin:0;font-size:clamp(64px,11.5vw,190px);line-height:.98;z-index:1;font-weight:900;font-stretch:75%;letter-spacing:-.03em;pointer-events:none}
+.b{position:relative;z-index:1;max-width:430px;pointer-events:none}.b>*{pointer-events:auto}.b p{font-size:22px;line-height:1.3;margin:0 0 22px}
+label{display:block;font-weight:700}input{width:100%;accent-color:#140a06;height:30px}a{color:inherit;text-underline-offset:4px}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.p{background:#140a06;color:#fff;padding:90px 4vw 110px}.p article{display:grid;grid-template-columns:1.1fr 1fr;gap:20px 60px;padding:34px 0;border-bottom:1px solid #fff4}.p h2{margin:0;font-size:clamp(38px,6vw,92px);line-height:.88;font-weight:900;font-stretch:75%;letter-spacing:-.02em}.p p{margin:0 0 12px;max-width:52ch}
+@media(max-width:760px){canvas{width:125vw;right:-45vw;top:46%}.p article{grid-template-columns:1fr}}
+</style></head><body>
+<section class="h"><h1>Dayan<br>Abdulla</h1><canvas id="c" role="img" aria-label="Globe divided into mesh cells. Drag to turn it."></canvas>
+<div class="b"><p>Go on, spin it.</p><label for="z">Split the globe into <span id="o">192</span> cells</label><input id="z" type="range" min="0" max="3" value="2"></div></section>
+<main class="p">
+<article><h2>UXarray MCP Server</h2><div><p>At Argonne National Laboratory I helped build the server that connects Claude to UXarray. The agent inspects a mesh, plans the analysis, runs it on a laptop or the lab's cluster, and checks its own answer.</p><a href="https://github.com/UXARRAY/uxarray-mcp-server">Read the code</a></div></article>
+<article><h2>Voice assistant</h2><div><p>A Raspberry Pi 5, a speaker and a microphone, with no cloud speech service. It can talk, and I'm teaching it to answer to its name.</p></div></article>
+<article><h2>Moodish</h2><div><p>An Apple Watch app that infers mood from heart rate, sleep and weather using rules I can explain.</p><a href="https://github.com/Dabdul21/Moodish-Official">Read the code</a></div></article>
+<article style="border:0"><h2>Say hi</h2><div><a href="mailto:codayanabdulla@gmail.com">codayanabdulla@gmail.com</a></div></article>
+</main><script src="mesh.js"></script><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),z=document.getElementById('z');let a=.4,b=.38,v=.0016,drag=null,mx=-1,my=-1;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function draw(){const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth;if(c.width!=w*d){c.width=c.height=w*d}x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,w);const m=MESH[z.value],R=w*.47,cb=Math.cos(b),sb=Math.sin(b);
+const P=m.lon.map((l,k)=>{const o=l*Math.PI/180+a,t=m.lat[k]*Math.PI/180,X=Math.cos(t)*Math.sin(o),Y=Math.sin(t),Z=Math.cos(t)*Math.cos(o);return[w/2+R*X,w/2-R*(Y*cb-Z*sb),Y*sb+Z*cb,X]});
+for(const f of m.f){const q=f.map(n=>P[n]),s=q.reduce((s,p)=>s+p[2],0)/4;if(s<-.02)continue;const g=q.reduce((s,p)=>s+p[3],0)/4,y=q.reduce((s,p)=>s+p[1],0)/4;const t=Math.max(0,Math.min(1,.55*s-.35*g+.35*(1-y/w)+.15));x.beginPath();q.forEach((p,j)=>j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();const hit=x.isPointInPath(mx*d,my*d);x.fillStyle=hit?'#140a06':`rgb(${200+55*t|0},${60+175*t|0},${30+185*t|0})`;x.fill();x.strokeStyle='#140a06';x.lineWidth=1.4;x.stroke()}}
+function loop(){if(!drag&&!still)a+=v;draw();requestAnimationFrame(loop)}
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>drag=null;c.onpointerleave=()=>mx=-1;
+c.onpointermove=e=>{const r=c.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;if(drag){a+=(e.clientX-drag[0])*.005;b=Math.max(-1.3,Math.min(1.3,b+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}};
+z.oninput=()=>document.getElementById('o').textContent=MESH[z.value].f.length;loop();
+</script></body></html>
